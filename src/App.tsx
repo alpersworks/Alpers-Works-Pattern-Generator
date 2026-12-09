@@ -285,6 +285,14 @@ export default function App() {
           >
             {locale === 'tr' ? 'TR / EN' : 'EN / TR'}
           </button>
+          <a
+            href="https://www.alpersworks.com"
+            target="_blank"
+            rel="noopener"
+            className="hover:text-[#1A1A1A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            alpersworks.com ↗
+          </a>
         </nav>
 
         {/* Zone 3: Single Primary Action + Mobile Shortcuts */}
