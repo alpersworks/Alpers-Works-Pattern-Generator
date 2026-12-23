@@ -8,6 +8,7 @@ import {
   Redo2,
   RotateCcw,
   Share2,
+  Sparkles,
   Trash2,
   Undo2,
   Upload,
@@ -28,10 +29,15 @@ import type {
   TopologyType,
   WorkspaceMode,
 } from '../engine/types';
-import { BUILT_IN_MOTIF_LIST } from '../motifs/motifs';
+import { BUILT_IN_MOTIFS, BUILT_IN_MOTIF_LIST } from '../motifs/motifs';
 import { parseCustomPanelSvg, parseCustomSvgMotif } from '../motifs/svgParser';
 import { DEFAULT_CUSTOM_POLYGON } from '../engine/panelGeometry';
-import { loadImageLuminanceGrid } from '../engine/imageMap';
+import { computeBoundingRadius } from '../engine/shoelace';
+import {
+  computeIdealHalftonePitch,
+  computeSafeHalftoneScale,
+  loadImageLuminanceGrid,
+} from '../engine/imageMap';
 import { PANEL_ASPECT_PRESETS, PATTERN_PRESETS } from '../presets/presets';
 import type { Translations } from '../i18n/translations';
 import {
@@ -170,28 +176,75 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
     }
   };
 
+  const getActiveMotifRadius = (motifId: PatternState['motifId']) => {
+    if (motifId === 'custom_svg' && customMotif && customMotif.boundingRadius > 0) {
+      return customMotif.boundingRadius;
+    }
+    const fallbackId = motifId === 'custom_svg' ? 'circle' : motifId;
+    return computeBoundingRadius(BUILT_IN_MOTIFS[fallbackId].rings);
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const grid = await loadImageLuminanceGrid(file);
       onImageGridChange(grid);
-      onUpdateState(
-        (prev) => ({
+      onUpdateState((prev) => {
+        const unitRadius = getActiveMotifRadius(prev.motifId);
+        const idealPitch = computeIdealHalftonePitch(
+          prev.panelW,
+          prev.panelH,
+          prev.materialThickness
+        );
+        const safeScale = computeSafeHalftoneScale(
+          idealPitch,
+          unitRadius,
+          prev.materialThickness,
+          prev.topology
+        );
+        return {
           ...prev,
+          pitch: idealPitch,
+          centerScale: safeScale,
+          edgeSpacingRatio: 1.0,
+          jitter: 0,
           imageMap: {
             ...prev.imageMap,
             enabled: true,
             fileName: file.name,
+            strength: 1.0,
+            contrast: 1.15,
           },
-        }),
-        true
-      );
+        };
+      }, true);
     } catch {
       // Ignore invalid image files gracefully
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleAutoFitHalftone = () => {
+    onUpdateState((prev) => {
+      const unitRadius = getActiveMotifRadius(prev.motifId);
+      const safeScale = computeSafeHalftoneScale(
+        prev.pitch,
+        unitRadius,
+        prev.materialThickness,
+        prev.topology
+      );
+      return {
+        ...prev,
+        centerScale: safeScale,
+        edgeSpacingRatio: 1.0,
+        jitter: 0,
+        imageMap: {
+          ...prev.imageMap,
+          strength: 1.0,
+        },
+      };
+    }, true);
   };
 
   const applyStudioMode = (mode: StudioMode) => {
@@ -1096,6 +1149,20 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
                     }))
                   }
                 />
+
+                <div className="space-y-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleAutoFitHalftone}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#1A1A1A] rounded-md transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t.autoFitHalftone}</span>
+                  </button>
+                  <p className="text-[11px] leading-snug text-[#737373]">
+                    {t.autoFitHalftoneHint}
+                  </p>
+                </div>
               </div>
             )}
           </SectionGroup>

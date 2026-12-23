@@ -122,6 +122,8 @@ export interface Translations {
   contrastLabel: string;
   strengthLabel: string;
   referenceOpacity: string;
+  autoFitHalftone: string;
+  autoFitHalftoneHint: string;
 
   // Studio appearance
   studioModeLabel: string;
@@ -334,6 +336,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     contrastLabel: 'Contrast',
     strengthLabel: 'Blend Strength',
     referenceOpacity: 'Reference Overlay',
+    autoFitHalftone: 'Auto-Fit Halftone Scale',
+    autoFitHalftoneHint: 'Sets uniform grid (k = 1.0), 100% blend, and max non-overlapping scale for current pitch.',
 
     studioModeLabel: 'Viewport Simulation',
     studioLight: 'Architectural Light',
@@ -540,6 +544,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     contrastLabel: 'Kontrast',
     strengthLabel: 'Etki Gücü',
     referenceOpacity: 'Referans Görsel Opaklığı',
+    autoFitHalftone: 'Halftone Ölçeğini Kalibre Et',
+    autoFitHalftoneHint: 'Eşit ızgara (k = 1,0), %100 etki ve mevcut hatve için çakışmasız maksimum ölçeği ayarlar.',
 
     studioModeLabel: 'Stüdyo Önizleme Modu',
     studioLight: 'Mimari Beyaz',

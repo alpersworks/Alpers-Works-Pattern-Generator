@@ -113,8 +113,8 @@ const BASE_DEFAULTS: PatternState = {
     fileName: '',
     target: 'scale',
     invert: false,
-    contrast: 1.25,
-    strength: 0.9,
+    contrast: 1.15,
+    strength: 1.0,
     overlayOpacity: 0.12,
   },
 

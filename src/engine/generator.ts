@@ -579,7 +579,10 @@ export function generatePattern(
       const mod = sampleImageModulation(imageGrid, u, v, state.imageMap);
       const str = state.imageMap.strength;
       if (state.imageMap.target === 'scale' || state.imageMap.target === 'both') {
-        const modScale = state.centerScale * (0.08 + mod * 1.12);
+        // Map luminance modulation strictly into [minRatio .. 1.0] * centerScale
+        // so dark pixels never silently overshoot centerScale and cause DFM overlaps.
+        const minRatio = state.continuityMode === 'isolated_island' ? 0 : 0.06;
+        const modScale = state.centerScale * (minRatio + mod * (1 - minRatio));
         scale = scale * (1 - str) + modScale * str;
       }
       if (state.imageMap.target === 'angle' || state.imageMap.target === 'both') {

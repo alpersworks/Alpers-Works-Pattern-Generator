@@ -1,4 +1,56 @@
-import type { ImageLuminanceGrid, ImageMapConfig } from './types';
+import type { ImageLuminanceGrid, ImageMapConfig, TopologyType } from './types';
+
+const TOPOLOGY_MIN_SPACING_FACTOR: Record<TopologyType, number> = {
+  hexagonal: 1.0,
+  square_grid: 1.0,
+  staggered_matrix: 0.86,
+  diamond_matrix: 0.95,
+  wave_flow: 0.92,
+  vortex: 0.95,
+  fibonacci: 0.92,
+  concentric_radial: 0.96,
+  diagonal_stripes: 0.88,
+  sine_interference: 0.85,
+  sunburst_rays: 0.9,
+  organic_voronoi: 0.68,
+};
+
+/**
+ * Computes a clean, photo-readable halftone pitch for the given panel dimensions
+ * (targeting ~3,500–4,000 shapes while respecting material thickness).
+ */
+export function computeIdealHalftonePitch(
+  panelW: number,
+  panelH: number,
+  materialThickness: number
+): number {
+  const area = Math.max(1000, panelW * panelH);
+  const targetShapes = 3600;
+  const rawPitch = Math.sqrt(area / (targetShapes * 0.866));
+  const minSafePitch = Math.max(8, Math.ceil(materialThickness * 2.5 + 4));
+  const maxSliderPitch = Math.min(300, Math.max(80, Math.round(Math.max(panelW, panelH) / 16)));
+  return Math.max(minSafePitch, Math.min(maxSliderPitch, Math.round(rawPitch)));
+}
+
+/**
+ * Computes the maximum non-overlapping Core Scale for halftone mode given the active
+ * pitch, motif bounding radius, sheet thickness, and lattice topology.
+ */
+export function computeSafeHalftoneScale(
+  pitch: number,
+  unitBoundingRadius: number,
+  materialThickness: number,
+  topology: TopologyType
+): number {
+  const factor = TOPOLOGY_MIN_SPACING_FACTOR[topology] ?? 0.92;
+  const effectivePitch = Math.max(5, pitch) * factor;
+  const safeBridge = Math.max(materialThickness + 0.5, effectivePitch * 0.12);
+  const maxDiameter = Math.max(2, effectivePitch - safeBridge);
+  const rawScale = maxDiameter / Math.max(1, unitBoundingRadius * 2);
+  // Floor to 0.05 slider step to preserve DFM safe bridge clearance
+  const stepped = Math.floor(rawScale * 20) / 20;
+  return Number(Math.max(0.2, Math.min(2.2, stepped)).toFixed(2));
+}
 
 /**
  * Loads an image File into a compact normalized 0..1 grayscale luminance grid
@@ -6,7 +58,7 @@ import type { ImageLuminanceGrid, ImageMapConfig } from './types';
  */
 export function loadImageLuminanceGrid(
   file: File,
-  maxResolution = 180
+  maxResolution = 240
 ): Promise<ImageLuminanceGrid> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
