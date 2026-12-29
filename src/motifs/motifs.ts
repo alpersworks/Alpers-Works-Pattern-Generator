@@ -44,7 +44,13 @@ function makeRoundedRectRing(w: number, h: number, r: number, arcSteps = 6): Pol
       pts.push({ x: c.cx + Math.cos(a) * cr, y: c.cy + Math.sin(a) * cr });
     }
   }
-  return normalizeRingWinding(pts, true);
+  // Zero-radius corners and adjoining capsule arcs share endpoints.
+  // Keep one copy at each join so kerf offsets have two nonzero edges.
+  const ring = pts.filter((p, i) => {
+    const next = pts[(i + 1) % pts.length];
+    return Math.hypot(next.x - p.x, next.y - p.y) >= 1e-6;
+  });
+  return normalizeRingWinding(ring, true);
 }
 
 function makeStar4Ring(outerR: number, innerR: number): PolygonRing {
